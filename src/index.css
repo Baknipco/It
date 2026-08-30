@@ -1,1 +1,215 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: "Vazirmatn", "Segoe UI", Tahoma, sans-serif;
+  --font-display: "Lalezar", "Vazirmatn", sans-serif;
+
+  --color-paper: #f1efe8;
+  --color-card: #fbfaf5;
+  --color-ink: #182430;
+  --color-ink2: #5b6b76;
+  --color-line: #e0dcd0;
+  --color-linesoft: #eae6da;
+
+  --color-brand: #e05a10;
+  --color-brand2: #b94a0a;
+  --color-brandsoft: #fbe9dd;
+
+  --color-petrol: #0c222b;
+  --color-petrol2: #143743;
+  --color-petrol3: #1d4a59;
+  --color-teal: #17706a;
+  --color-tealsoft: #e0eeec;
+
+  --color-ok: #3e8e4e;
+  --color-oksoft: #e3f0e5;
+  --color-warn: #b3820f;
+  --color-warnsoft: #f7edd3;
+  --color-bad: #c23b2e;
+  --color-badsoft: #f8e4e1;
+  --color-infosoft: #e2ebf0;
+}
+
+html {
+  font-family: var(--font-sans);
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* ── industrial background texture ─────────────────────── */
+.bg-blueprint {
+  background-image: radial-gradient(rgba(12, 34, 43, 0.055) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+.hazard {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    #e05a10 0 12px,
+    #182430 12px 24px
+  );
+}
+.hazard-thin {
+  background-image: repeating-linear-gradient(
+    -45deg,
+    rgba(224, 90, 16, 0.9) 0 8px,
+    rgba(24, 36, 48, 0.95) 8px 16px
+  );
+}
+.sidebar-texture {
+  background-image: linear-gradient(160deg, #0c222b 0%, #0e2831 55%, #0a1c24 100%);
+}
+
+/* ── scrollbar ─────────────────────────────────────────── */
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #c9c3b4 transparent;
+}
+*::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+*::-webkit-scrollbar-thumb {
+  background: #c9c3b4;
+  border-radius: 8px;
+}
+
+/* ── motion ────────────────────────────────────────────── */
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes slideStart {
+  from {
+    opacity: 0;
+    transform: translateX(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+@keyframes toastIn {
+  from {
+    opacity: 0;
+    transform: translateY(16px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+@keyframes drawBar {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
+@keyframes blink {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.25;
+  }
+}
+@keyframes gearSpin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.anim-fadeup {
+  animation: fadeUp 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.anim-fadein {
+  animation: fadeIn 0.35s ease both;
+}
+.anim-slide {
+  animation: slideStart 0.4s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.anim-toast {
+  animation: toastIn 0.35s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.anim-blink {
+  animation: blink 1.6s ease-in-out infinite;
+}
+.anim-gear {
+  animation: gearSpin 14s linear infinite;
+  transform-origin: center;
+}
+.stagger > * {
+  animation: fadeUp 0.5s cubic-bezier(0.2, 0.7, 0.3, 1) both;
+}
+.stagger > *:nth-child(1) { animation-delay: 0.02s; }
+.stagger > *:nth-child(2) { animation-delay: 0.07s; }
+.stagger > *:nth-child(3) { animation-delay: 0.12s; }
+.stagger > *:nth-child(4) { animation-delay: 0.17s; }
+.stagger > *:nth-child(5) { animation-delay: 0.22s; }
+.stagger > *:nth-child(6) { animation-delay: 0.27s; }
+.stagger > *:nth-child(7) { animation-delay: 0.32s; }
+.stagger > *:nth-child(8) { animation-delay: 0.37s; }
+
+.card-hover {
+  transition: transform 0.22s ease, box-shadow 0.22s ease, border-color 0.22s ease;
+}
+.card-hover:hover {
+  transform: translateY(-3px);
+  box-shadow: 0 14px 30px -14px rgba(12, 34, 43, 0.28);
+  border-color: #d5cfc0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001s !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001s !important;
+  }
+}
+
+/* ── print ─────────────────────────────────────────────── */
+@media print {
+  .no-print {
+    display: none !important;
+  }
+  body {
+    background: #fff !important;
+  }
+  .print-area {
+    box-shadow: none !important;
+    border: none !important;
+  }
+}
+
+/* numeric inputs keep persian look */
+input[type="number"]::-webkit-outer-spin-button,
+input[type="number"]::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+input[type="number"] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
