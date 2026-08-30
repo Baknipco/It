@@ -1,0 +1,81 @@
+# NIPCO CMMS/EAM — محیط Development
+# اجرا: docker compose up -d
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: nipco-db
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-nipco_cmms}
+      POSTGRES_USER: ${POSTGRES_USER:-nipco}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-ChangeMe_Str0ng!}
+    volumes:
+      - nipco_pgdata:/var/lib/postgresql/data
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432" # فقط روی خود سرور — نه کل شبکه
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-nipco} -d ${POSTGRES_DB:-nipco_cmms}"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: nipco-backend
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-nipco}:${POSTGRES_PASSWORD:-ChangeMe_Str0ng!}@db:5432/${POSTGRES_DB:-nipco_cmms}
+      JWT_SECRET: ${JWT_SECRET:-dev-secret-change-in-production}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-28800}
+      BACKEND_PORT: 3000
+      CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:8080,http://localhost:5173}
+      APP_ENV: development
+      UPLOAD_DIR: /data/uploads
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+    volumes:
+      - nipco_uploads:/data/uploads
+    ports:
+      - "127.0.0.1:${BACKEND_PORT:-3000}:3000" # پشت Nginx — دسترسی مستقیم فقط محلی
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+      target: build
+    container_name: nipco-frontend
+    command: ["sh", "-c", "echo 'frontend dist آماده در volume مشترک' && tail -f /dev/null"]
+    volumes:
+      - nipco_dist:/app/dist
+
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: nipco-nginx
+    restart: unless-stopped
+    depends_on:
+      - backend
+      - frontend
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - nipco_dist:/usr/share/nginx/html:ro
+    ports:
+      - "${FRONTEND_PORT:-8080}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:80/"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+
+volumes:
+  nipco_pgdata:
+  nipco_uploads:
+  nipco_dist:

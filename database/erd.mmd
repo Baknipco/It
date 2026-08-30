@@ -1,0 +1,65 @@
+erDiagram
+    User ||--o{ UserRole : "دارد"
+    Role ||--o{ UserRole : "گرفته"
+    Role ||--o{ RolePermission : "شامل"
+    Permission ||--o{ RolePermission : "تخصیص"
+    User }o--o| Person : "متصل به"
+
+    Company ||--o{ Site : "سایت"
+    Site ||--o{ Department : "دپارتمان"
+    Department ||--o{ Location : "واحد"
+    Location ||--o{ Person : "محل خدمت"
+    Team ||--o{ Person : "عضو"
+    Shift ||--o{ Person : "شیفت"
+    Position ||--o{ Person : "سمت"
+    Skill ||--o{ Person : "مهارت"
+
+    EquipmentGroup ||--o{ Equipment : "گروه"
+    EquipmentType ||--o{ Equipment : "نوع"
+    Location ||--o{ Equipment : "محل نصب"
+    Equipment ||--o{ WorkOrder : "سوابق"
+    Equipment ||--o{ MeterReading : "کنتور"
+    Equipment ||--o{ Inspection : "بازرسی"
+    Equipment ||--o{ PMPlan : "برنامه PM"
+    Equipment ||--o{ Attachment : "اسناد"
+
+    Checklist ||--|{ ChecklistItem : "اقلام"
+    Checklist ||--o{ Inspection : "اجرا"
+    Inspection ||--|{ InspectionResult : "پاسخ‌ها"
+    Inspection |o--o| WorkOrder : "WO خودکار NOK"
+
+    PMPlan |o--o{ WorkOrder : "اجراها"
+    MaintenanceRequest |o--o| WorkOrder : "تبدیل"
+
+    SparePart ||--o{ Inventory : "موجودی"
+    Warehouse ||--o{ Inventory : "انبار"
+    SparePart ||--o{ StockMovement : "گردش"
+    WorkOrder ||--o{ StockMovement : "مصرف قطعه"
+
+    WorkOrder {
+        string id PK
+        string number UK
+        string type "PM-EM-CM-REQ"
+        string equipmentId FK
+        string statusId
+        string actualDate "تاریخ واقعی - گذشته مجاز"
+        string createdAt "تاریخ ثبت سیستم"
+        int downtimeMin
+        json partsUsed
+    }
+    StockMovement {
+        string id PK
+        string partId FK
+        string kind "receipt-issue-consume-..."
+        float qty
+        string ref "شماره WO"
+    }
+    AuditLog {
+        string id PK
+        string userId
+        string action
+        string entity
+        string oldVal
+        string newVal
+        string ip
+    }

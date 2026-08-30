@@ -6,7 +6,11 @@ import { todayStr, nowTime, parseJ, diffDays, addDaysJ, addMonthsJ, jStr } from 
 import { uid, minutesBetween, normalizeFa, downloadJSON, faNum } from './utils';
 
 const DB_KEY = 'nipco-cmms-db-v1';
+import { REMOTE, bootRemote, pushDiff, remoteLogin, remoteLogout, startSync } from './remote';
+
 const SES_KEY = 'nipco-cmms-session-v1';
+let lastPersist = '';
+let bootStarted = false;
 
 function loadDB(): DB {
   try {
@@ -82,9 +86,29 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
 
   const db = dbRef.current;
   const commit = useCallback(() => {
-    try { localStorage.setItem(DB_KEY, JSON.stringify(dbRef.current)); } catch { /* ignore */ }
+    const next = JSON.stringify(dbRef.current);
+    try { localStorage.setItem(DB_KEY, next); } catch { /* ignore */ }
+    // حالت سرور: تغییرات نسبت به snapshot قبلی به صف Sync (API) فرستاده می‌شود
+    if (REMOTE && lastPersist && next !== lastPersist) {
+      try { pushDiff(JSON.parse(lastPersist) as DB, dbRef.current); } catch { /* خطای sync نباید برنامه را متوقف کند */ }
+    }
+    lastPersist = next;
     setRev((r) => r + 1);
   }, []);
+
+  // حالت سرور: هنگام ورود، Snapshot واقعی از PostgreSQL دریافت و صف آفلاین شروع می‌شود
+  if (REMOTE && !bootStarted) {
+    bootStarted = true;
+    lastPersist = JSON.stringify(dbRef.current);
+    void bootRemote().then((snap) => {
+      if (snap) {
+        dbRef.current = snap;
+        lastPersist = JSON.stringify(snap);
+        setRev((r) => r + 1);
+      }
+      startSync(() => setRev((r) => r + 1));
+    });
+  }
 
   const toast = useCallback((kind: Toast['kind'], text: string) => {
     const id = uid('t');
@@ -111,6 +135,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     if (u.password !== password) return 'رمز عبور اشتباه است.';
     setSesUser(u);
     localStorage.setItem(SES_KEY, u.username);
+    if (REMOTE) void remoteLogin(username, password); // دریافت JWT واقعی از سرور
     const p = dbRef.current.persons.find((x) => x.id === u.personId);
     dbRef.current.auditLogs.unshift({ id: uid('al'), at: `${todayStr()} ${nowTime()}`, userId: u.id, userName: p ? `${p.firstName} ${p.lastName}` : u.username, action: 'login', entity: 'Session', details: 'ورود موفق به سامانه' });
     commit();

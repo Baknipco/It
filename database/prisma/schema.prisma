@@ -1,0 +1,405 @@
+// NIPCO CMMS/EAM — PostgreSQL Schema (Prisma)
+// نکته طراحی: تاریخ‌های عملیاتی (actualDate، plannedDate، nextDue و...) به‌صورت رشته شمسی
+// (YYYY/MM/DD) ذخیره می‌شوند؛ این یک تصمیم عمدی است چون تقویم رسمی سامانه جلالی است و
+// تبدیل دائمی به میلادی باعث خطای گزارش‌گیری می‌شود. Timestampهای سیستمی (backup و...)
+// در سطح PostgreSQL (now()) و AuditLog.at به‌صورت رشته شمسیِ ثبت‌شده توسط کاربر نگهداری می‌شود.
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum WOType       { PM EM CM REQ }
+enum Criticality  { A B C }
+enum TxKind       { receipt issue transfer return adjust consume reserve }
+enum ItemType     { oknok yesno passfail numeric text date }
+enum PersonKind   { technician operator supervisor manager planner warehouse contractor }
+
+// ── امنیت و کاربران ─────────────────────────────────────
+model Permission {
+  id    String @id @default(uuid())
+  key   String @unique
+  label String
+  roles RolePermission[]
+}
+
+model Role {
+  id       String  @id @default(uuid())
+  name     String  @unique
+  scope    String  @default("all") // all | units
+  unitIds  String[] @default([])
+  isSystem Boolean @default(false)
+  perms    RolePermission[]
+  users    UserRole[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+  @@id([roleId, permissionId])
+}
+
+model UserRole {
+  userId String
+  roleId String
+  user   User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role   Role @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  @@id([userId, roleId])
+}
+
+model User {
+  id           String  @id @default(uuid())
+  username     String  @unique
+  passwordHash String
+  personId     String?
+  active       Boolean @default(true)
+  createdAt    String  @default("")
+  roles        UserRole[]
+  @@index([personId])
+}
+
+model Person {
+  id            String     @id @default(uuid())
+  code          String     @unique
+  firstName     String
+  lastName      String
+  personnelCode String     @unique
+  mobile        String?
+  email         String?
+  unitId        String?
+  positionId    String?
+  specialtyId   String?
+  teamId        String?
+  shiftId       String?
+  kind          PersonKind @default(technician)
+  active        Boolean    @default(true)
+  skillIds      String[]   @default([])
+  certificates  String[]   @default([])
+  createdAt     String     @default("")
+  createdBy     String     @default("")
+  @@index([unitId])
+  @@index([teamId])
+}
+
+// ── ساختار سازمانی (Master Data پویا) ───────────────────
+model Company    { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Site       { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Department { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Location   { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("")  @@index([parentId]) }
+model Position   { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Skill      { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Team       { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Shift      { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model EquipmentGroup  { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model EquipmentType   { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model EquipmentStatus { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+model Warehouse       { id String @id @default(uuid())  code String @unique  name String  parentId String?  extra Json?  active Boolean @default(true)  sortOrder Int @default(0)  archived Boolean @default(false)  createdAt String @default("")  createdBy String @default("") }
+
+// فهرست‌های پویای عمومی (گروه قطعه، خرابی‌ها، اولویت، وضعیت، نوع تعمیر، پیمانکار)
+model MasterItem {
+  id        String  @id @default(uuid())
+  category  String // partGroup | failureType | failureMode | failureCause | priority | status | maintenanceType | contractor
+  code      String
+  name      String
+  parentId  String?
+  extra     Json?
+  active    Boolean @default(true)
+  sortOrder Int     @default(0)
+  archived  Boolean @default(false)
+  createdAt String  @default("")
+  createdBy String  @default("")
+  @@unique([category, code])
+  @@index([category, archived])
+}
+
+// ── تجهیزات ─────────────────────────────────────────────
+model Equipment {
+  id             String      @id @default(uuid())
+  code           String      @unique
+  name           String
+  serialNo       String?
+  assetNo        String?
+  manufacturer   String?
+  model          String?
+  capacity       String?
+  groupId        String
+  typeId         String
+  unitId         String
+  location       String?
+  criticality    Criticality @default(B)
+  statusId       String
+  installDate    String?
+  commissionDate String?
+  warrantyUntil  String?
+  supplier       String?
+  parentAssetId  String?
+  meterEnabled   Boolean     @default(false)
+  meterType      String?
+  meterUnit      String?
+  customFields   Json?
+  archived       Boolean     @default(false)
+  createdAt      String      @default("")
+  createdBy      String      @default("")
+  updatedAt      String?
+  updatedBy      String?
+  @@index([unitId, archived])
+  @@index([groupId])
+}
+
+model MeterReading {
+  id      String @id @default(uuid())
+  assetId String
+  date    String
+  value   Float
+  by      String
+  note    String?
+  @@index([assetId, date])
+}
+
+// ── چک‌لیست و بازرسی ────────────────────────────────────
+model ChecklistCategory { id String @id @default(uuid())  code String @unique  name String  active Boolean @default(true)  sortOrder Int @default(0)  createdAt String @default("")  createdBy String @default("") }
+
+model Checklist {
+  id         String  @id @default(uuid())
+  code       String  @unique
+  name       String
+  category   String  @default("")
+  categoryId String?
+  active     Boolean @default(true)
+  createdAt  String  @default("")
+  createdBy  String  @default("")
+  items      ChecklistItem[]
+}
+
+model ChecklistItem {
+  id          String   @id @default(uuid())
+  checklistId String
+  title       String
+  type        ItemType @default(oknok)
+  order       Int      @default(0)
+  mandatory   Boolean  @default(true)
+  unit        String?
+  min         Float?
+  max         Float?
+  normalMax   Float?
+  warnMax     Float?
+  checklist   Checklist @relation(fields: [checklistId], references: [id], onDelete: Cascade)
+  @@index([checklistId, order])
+}
+
+model Inspection {
+  id          String             @id @default(uuid())
+  checklistId String
+  assetId     String
+  date        String
+  byId        String
+  nokCount    Int                @default(0)
+  woId        String?
+  createdAt   String             @default("")
+  results     InspectionResult[]
+  @@index([assetId, date])
+}
+
+model InspectionResult {
+  id           String     @id @default(uuid())
+  inspectionId String
+  itemId       String
+  value        String
+  inspection   Inspection @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  @@index([inspectionId])
+}
+
+// ── نت پیشگیرانه ────────────────────────────────────────
+model PMPlan {
+  id           String  @id @default(uuid())
+  code         String  @unique
+  name         String
+  equipmentId  String
+  checklistId  String?
+  freq         String  @default("monthly")
+  interval     Int     @default(1)
+  startDate    String
+  lastDone     String?
+  nextDue      String
+  nextDueMeter Float?
+  technicianId String?
+  teamId       String?
+  durationMin  Int     @default(60)
+  instructions String?
+  priorityId   String
+  active       Boolean @default(true)
+  createdAt    String  @default("")
+  createdBy    String  @default("")
+  @@index([nextDue, active])
+}
+
+// ── درخواست و دستور کار ─────────────────────────────────
+model MaintenanceRequest {
+  id          String   @id @default(uuid())
+  number      String   @unique
+  date        String
+  requesterId String
+  unitId      String
+  location    String?
+  equipmentId String
+  description String
+  priorityId  String
+  statusId    String
+  photoNames  String[] @default([])
+  woId        String?
+  createdAt   String   @default("")
+  createdBy   String   @default("")
+}
+
+model WorkOrder {
+  id           String   @id @default(uuid())
+  number       String   @unique
+  type         WOType
+  subtypeId    String?
+  equipmentId  String
+  unitId       String
+  requesterId  String?
+  creatorId    String
+  responsibleId String?
+  technicianId String?
+  teamId       String?
+  shiftId      String?
+  priorityId   String
+  statusId     String
+  plannedDate  String
+  actualDate   String // تاریخ واقعی — گذشته مجاز است
+  startTime    String?
+  endTime      String?
+  downtimeMin  Int      @default(0)
+  lostProduction String?
+  failureTypeId  String?
+  failureModeId  String?
+  failureCauseId String?
+  rootCause    String?
+  whys         String[] @default([])
+  description  String
+  action       String?
+  result       String?
+  safetyNote   String?
+  partsUsed    Json     @default("[]") // [{partId, qty, cost}] — سند رسمی مصرف، StockMovement(kind=consume) است
+  laborCost    Float    @default(0)
+  contractorCost Float  @default(0)
+  otherCost    Float    @default(0)
+  pmPlanId     String?
+  requestId    String?
+  inspectionId String?
+  completedAt  String?
+  approvedAt   String?
+  closedAt     String?
+  archived     Boolean  @default(false)
+  createdAt    String   @default("")
+  createdBy    String   @default("")
+  updatedAt    String?
+  updatedBy    String?
+  @@index([type, actualDate])
+  @@index([equipmentId, actualDate])
+  @@index([statusId, archived])
+  @@index([technicianId])
+}
+
+// ── قطعات و انبار ───────────────────────────────────────
+model SparePart {
+  id           String  @id @default(uuid())
+  code         String  @unique
+  name         String
+  groupId      String
+  brand        String?
+  manufacturer String?
+  mpn          String?
+  unit         String  @default("عدد")
+  warehouseId  String
+  bin          String?
+  min          Float   @default(0)
+  max          Float   @default(0)
+  reorderPoint Float   @default(0)
+  reserved     Float   @default(0)
+  price        Float   @default(0)
+  supplier     String?
+  archived     Boolean @default(false)
+  createdAt    String  @default("")
+  createdBy    String  @default("")
+  inventory    Inventory[]
+  @@index([warehouseId])
+}
+
+model Inventory {
+  id          String    @id @default(uuid())
+  partId      String
+  warehouseId String
+  stock       Float     @default(0)
+  part        SparePart @relation(fields: [partId], references: [id], onDelete: Cascade)
+  @@unique([partId, warehouseId])
+}
+
+model StockMovement {
+  id          String  @id @default(uuid())
+  partId      String
+  warehouseId String
+  kind        TxKind
+  qty         Float
+  ref         String?
+  date        String
+  byId        String
+  note        String?
+  createdAt   String  @default("")
+  @@index([partId, date])
+  @@index([kind, date])
+}
+
+// ── پیوست، اعلان، تنظیمات، Audit ────────────────────────
+model Attachment {
+  id         String @id @default(uuid())
+  assetId    String?
+  woId       String?
+  name       String
+  kind       String
+  size       Int?
+  path       String?
+  uploadedAt String @default("")
+  byId       String
+  @@index([assetId])
+}
+
+model Notification {
+  id    String  @id @default(uuid())
+  kind  String
+  text  String
+  ref   String?
+  route String?
+  read  Boolean @default(false)
+  at    String
+}
+
+model AuditLog {
+  id        String @id @default(uuid())
+  at        String
+  userId    String
+  userName  String
+  action    String
+  entity    String
+  ref       String?
+  details   String?
+  oldVal    String?
+  newVal    String?
+  ip        String?
+  userAgent String?
+  @@index([at])
+  @@index([entity, ref])
+  @@index([userId])
+}
+
+model SystemSetting {
+  key   String @id
+  value Json
+}

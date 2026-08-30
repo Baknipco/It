@@ -1,0 +1,16 @@
+{
+  "name": "نیپکو — سامانه جامع نگهداری و تعمیرات",
+  "short_name": "نیپکو CMMS",
+  "description": "سامانه CMMS/EAM شرکت صنعتی نیپکو — نصب‌شونده روی تبلت، موبایل و دسکتاپ",
+  "dir": "rtl",
+  "lang": "fa",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0C222B",
+  "theme_color": "#0C222B",
+  "icons": [
+    { "src": "/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "/icon.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "maskable" }
+  ]
+}

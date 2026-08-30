@@ -1,5 +1,27 @@
+# NIPCO CMMS — موارد ممنوعه در Git
 node_modules/
-.next/
 dist/
 build/
+coverage/
 *.log
+
+# تنظیمات حساس — هرگز commit نشود
+.env
+.env.local
+.env.*.local
+*.pem
+*.key
+*.crt
+
+# پشتیبان‌ها و داده‌های محلی
+backups/
+*.sql
+*.dump
+uploads/
+
+# ابزارها
+.DS_Store
+.idea/
+.vscode/
+*.tsbuildinfo
+.next/
