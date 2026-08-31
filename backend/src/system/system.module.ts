@@ -151,11 +151,8 @@ export class SystemService {
         return this.inv.upsertPart(op.row, by);
       case 'pmPlans':
         return this.pm.upsert(op.row, by);
-      case 'assets': {
-        const { EquipmentService } = await import('../equipment/equipment.module');
-        void EquipmentService;
+      case 'assets':
         return this.genericUpsert('equipment', op, by, 'Asset');
-      }
       default: {
         // Master Data پویا (شرکت/واحد/شیفت/خرابی/وضعیت/...)
         if (op.collection.startsWith('masters.')) {

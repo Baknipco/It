@@ -13,15 +13,20 @@ Backend (NestJS + Prisma + RBAC + Audit + Transaction)
 PostgreSQL 16   |   Nginx (Reverse Proxy + هدرهای امن)
 ```
 
-## شروع سریع (Windows Server / Linux با Docker)
+## شروع سریع (ویندوز — نصب با یک کلیک)
 
+1. نصب Docker Desktop (راهنما: [WINDOWS-INSTALL-GUIDE.md](WINDOWS-INSTALL-GUIDE.md))
+2. دابل‌کلیک روی **`install.bat`**
+3. مرورگر → **http://localhost:8080** — ورود اولیه: `admin / admin123` (فوری تغییر دهید!)
+
+یا دستی:
 ```powershell
 git clone <آدرس مخزن> nipco-cmms
 cd nipco-cmms
 powershell -ExecutionPolicy Bypass -File .\scripts\install.ps1
 ```
 
-سپس در مرورگر: **http://localhost:8080** — ورود اولیه: `admin / admin123` (فوری تغییر دهید!)
+📖 **راهنمای کامل نصب، تست پذیرش ۱۸ مرحله‌ای و رفع خطا:** [WINDOWS-INSTALL-GUIDE.md](WINDOWS-INSTALL-GUIDE.md)
 
 ## اسکریپت‌های مدیریتی
 

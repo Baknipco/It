@@ -37,6 +37,8 @@ services:
       APP_ENV: development
       UPLOAD_DIR: /data/uploads
       ADMIN_PASSWORD: ${ADMIN_PASSWORD:-admin123}
+      PRISMA_SCHEMA: /app/database/prisma/schema.prisma
+      SEED_FILE: /app/database/prisma/seed.ts
     volumes:
       - nipco_uploads:/data/uploads
     ports:

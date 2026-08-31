@@ -77,11 +77,16 @@ export class WorkOrdersService {
         row.number = number;
       }
       const data = { ...row, partsUsed, updatedAt: jalaliNow(), updatedBy: by.username };
-      const saved = await tx.workOrder.upsert({
-        where: { id: row.id },
-        update: data,
-        create: { ...data, createdAt: row.createdAt || jalaliNow(), createdBy: by.username },
-      });
+      // id خالی = WO جدید (PM execute / Inspection NOK) — create؛ وگرنه upsert
+      const saved = row.id
+        ? await tx.workOrder.upsert({
+            where: { id: row.id },
+            update: data,
+            create: { ...data, createdAt: row.createdAt || jalaliNow(), createdBy: by.username },
+          })
+        : await tx.workOrder.create({
+            data: { ...data, createdAt: row.createdAt || jalaliNow(), createdBy: by.username },
+          });
 
       // ۲) ثبت StockMovement مصرف + کسر Inventory — اتمی با خود WO
       for (const p of deltas) {
